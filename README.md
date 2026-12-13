@@ -42,7 +42,7 @@ node tests/maze.test.mjs
 
 ## How to play
 
-WASD / arrows (or click a neighbouring tile, swipe, or the on-screen pad) to move. Q/E rotates the isometric view. Reach the glowing portal — from level 5 it is chained until you hold every key. The Warden hunts by shortest path; three catches end the run. Shards are worth 100, keys 250, clearing 500 plus a time bonus. Beat par for three stars.
+WASD / arrows (or click a neighbouring tile, swipe, or the on-screen pad) to move — movement is screen-relative (W up, A left, S down, D right) and stays that way after rotating. Q/E rotates the isometric view. Reach the glowing portal — from level 5 it is chained until you hold every key. The Warden hunts by shortest path; three catches end the run. Shards are worth 100, keys 250, clearing 500 plus a time bonus. Beat par for three stars.
 
 ---
 

@@ -15,14 +15,17 @@ const KEY_DIRS = {
 
 /**
  * Maps a screen direction to a maze step under the camera's rotation.
- * Screen up-left is maze north-west in iso view; the four screen directions map to the
- * four maze directions, rotated with the camera.
+ * The mapping is screen-relative: "up" always steps to the tile that renders
+ * up-screen (the up-right tile of the iso diamond), whatever the rotation.
+ * render.js rotates maze coords into view coords, so input must apply the
+ * inverse rotation to the step — applying the same rotation instead inverts
+ * movement on quarter-turned views (W would step down-screen).
  */
 export function screenDirToStep(dir, rotation) {
   const base = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] }[dir];
   let [dx, dy] = base;
   for (let i = 0; i < (rotation & 3); i++) {
-    [dx, dy] = [-dy, dx];
+    [dx, dy] = [dy, -dx];
   }
   return [dx, dy];
 }

@@ -5,7 +5,7 @@ import { CAMPAIGN, DEPTHS } from './levels.js';
 import { PHASE, startCampaign, startDaily, startEndless, stepPlayer, updateRun, formatTime } from './game.js';
 import { drawFrame, pickTile, rotate } from './render.js';
 import { drawMinimap, exploredPercent } from './minimap.js';
-import { bindInput } from './input.js';
+import { bindInput, screenDirToStep } from './input.js';
 import { toggleMute, isMuted, rotateSound } from './audio.js';
 import { stageShot } from './shots.js';
 
@@ -220,10 +220,10 @@ function boot() {
       showScreen('pause-screen');
     }
   });
-  for (const [id, dx, dy] of [['pad-up', 0, -1], ['pad-down', 0, 1], ['pad-left', -1, 0], ['pad-right', 1, 0]]) {
+  for (const [id, dir] of [['pad-up', 'up'], ['pad-down', 'down'], ['pad-left', 'left'], ['pad-right', 'right']]) {
     el(id).addEventListener('click', () => {
       if (!state) return;
-      const [sx, sy] = rotateStep(dx, dy);
+      const [sx, sy] = screenDirToStep(dir, view.rotation);
       stepPlayer(state, sx, sy);
     });
   }
@@ -275,13 +275,6 @@ function boot() {
     showScreen('title-screen');
   }
   requestAnimationFrame(frame);
-}
-
-/** Maps an on-screen D-pad press to a maze step under the current rotation. */
-function rotateStep(dx, dy) {
-  let [x, y] = [dx, dy];
-  for (let i = 0; i < (view.rotation & 3); i++) [x, y] = [-y, x];
-  return [x, y];
 }
 
 boot();

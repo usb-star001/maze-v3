@@ -9,6 +9,7 @@ let master = null;
 /** Creates the audio context on first use; returns null where WebAudio is unavailable. */
 function ensure() {
   if (ctx) return ctx;
+  if (typeof window === 'undefined') return null;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   ctx = new AC();

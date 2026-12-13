@@ -9,6 +9,7 @@ import { makeWarden, updateWarden, wardenSpawns } from '../game/src/warden.js';
 import { mulberry32, levelSeed, dailySeed } from '../game/src/rng.js';
 import { screenDirToStep } from '../game/src/input.js';
 import { rotate, iso } from '../game/src/render.js';
+import { PHASE, startCampaign, stepPlayer } from '../game/src/game.js';
 
 let assertions = 0;
 function check(condition, label) {
@@ -113,6 +114,33 @@ check(
     const [rx2, ry2] = screenDirToStep('right', rotation);
     check(lx === -rx2 && ly === -ry2, `rotation ${rotation} left/right are opposites`);
   }
+}
+
+// 7. Touching the finish ends the run with a result the screens can show:
+// stepping onto an open portal clears the level; a chained portal does not.
+{
+  const stepOntoExit = (state) => {
+    const [ex, ey] = state.maze.exit;
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const [dx, dy] = dirs.find(([ddx, ddy]) => state.maze.grid[ey - ddy][ex - ddx] === 0);
+    state.player.x = ex - dx;
+    state.player.y = ey - dy;
+    state.player.moveT = 1;
+    return stepPlayer(state, dx, dy);
+  };
+  const open = startCampaign(1, CAMPAIGN);
+  check(open.exitOpen === true, 'level 1 portal starts open');
+  check(stepOntoExit(open) === true, 'step onto open portal happens');
+  check(open.phase === PHASE.CLEARED, 'open portal clears the level');
+  check(open.result !== null && open.result.score > 0, 'clearing produces a result with score');
+  check(stepPlayer(open, 1, 0) === false, 'no movement after the run ends');
+
+  const keyedSpec = CAMPAIGN.find((s) => s.keys > 0);
+  const chained = startCampaign(keyedSpec.number, CAMPAIGN);
+  check(chained.exitOpen === false, `level ${keyedSpec.number} portal starts chained`);
+  check(stepOntoExit(chained) === true, 'step onto chained portal happens');
+  check(chained.phase === PHASE.PLAYING, 'chained portal does not end the run');
+  check(chained.message.includes('Chained'), 'chained portal explains itself');
 }
 
 console.log(`${assertions} assertions, ${process.exitCode ? 'FAILURES ABOVE' : 'all passed'}`);

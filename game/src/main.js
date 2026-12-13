@@ -19,6 +19,7 @@ const el = (id) => document.getElementById(id);
 
 let save = loadSave();
 let state = null;
+let resultShownFor = null;
 let view = { camX: 1, camY: 1, rotation: 0, rotationFrom: 0, rotationT: 1 };
 let lastFrame = performance.now();
 let currentLevel = 1;
@@ -156,9 +157,14 @@ function frame(now) {
   const dt = Math.min(100, now - lastFrame);
   lastFrame = now;
   if (!state) return;
-  const wasPhase = state.phase;
   updateRun(state, dt);
-  if (wasPhase === PHASE.PLAYING && state.phase !== PHASE.PLAYING) showResult();
+  // Winning happens inside stepPlayer (an input handler), not updateRun, so a
+  // before/after phase comparison around updateRun misses it and the game
+  // freezes on the maze. Show the result once per finished run instead.
+  if ((state.phase === PHASE.CLEARED || state.phase === PHASE.GAMEOVER) && resultShownFor !== state) {
+    resultShownFor = state;
+    showResult();
+  }
 
   const [prx, pry] = rotate(state.player.renderX, state.player.renderY, view.rotation, state.maze.width, state.maze.height);
   view.camX += (prx - view.camX) * Math.min(1, dt / 90);

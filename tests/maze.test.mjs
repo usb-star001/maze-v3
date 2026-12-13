@@ -7,6 +7,8 @@ import { generateMaze, isSolvable, shiftWall, bfsPath, bfsDistances } from '../g
 import { CAMPAIGN, buildLevel, endlessSpec } from '../game/src/levels.js';
 import { makeWarden, updateWarden, wardenSpawns } from '../game/src/warden.js';
 import { mulberry32, levelSeed, dailySeed } from '../game/src/rng.js';
+import { screenDirToStep } from '../game/src/input.js';
+import { rotate, iso } from '../game/src/render.js';
 
 let assertions = 0;
 function check(condition, label) {
@@ -83,6 +85,34 @@ check(
   const b = generateMaze(levelSeed(17), CAMPAIGN[16]);
   check(JSON.stringify(a.grid) === JSON.stringify(b.grid), 'level 17 regenerates identically');
   check(JSON.stringify(a.keys) === JSON.stringify(b.keys), 'level 17 keys regenerate identically');
+}
+
+// 6. Input mapping is screen-relative at every view rotation: the step a key
+// produces must render into that key's screen quadrant. Derived from render.js's
+// own rotate + iso, so input and renderer can never drift apart silently
+// (applying the render rotation instead of its inverse inverts quarter-turns).
+{
+  const quadrants = { up: [1, -1], right: [1, 1], down: [-1, 1], left: [-1, -1] };
+  for (let rotation = 0; rotation < 4; rotation++) {
+    for (const [dir, [wantSx, wantSy]] of Object.entries(quadrants)) {
+      const [dx, dy] = screenDirToStep(dir, rotation);
+      const [ax, ay] = rotate(1, 1, rotation, 3, 3);
+      const [bx, by] = rotate(1 + dx, 1 + dy, rotation, 3, 3);
+      const [sx0, sy0] = iso(ax, ay);
+      const [sx1, sy1] = iso(bx, by);
+      check(
+        Math.sign(sx1 - sx0) === wantSx && Math.sign(sy1 - sy0) === wantSy,
+        `rotation ${rotation} ${dir} renders to its screen quadrant`,
+      );
+      check(Math.abs(dx) + Math.abs(dy) === 1, `rotation ${rotation} ${dir} is a single step`);
+    }
+    const [ux, uy] = screenDirToStep('up', rotation);
+    const [dx2, dy2] = screenDirToStep('down', rotation);
+    check(ux === -dx2 && uy === -dy2, `rotation ${rotation} up/down are opposites`);
+    const [lx, ly] = screenDirToStep('left', rotation);
+    const [rx2, ry2] = screenDirToStep('right', rotation);
+    check(lx === -rx2 && ly === -ry2, `rotation ${rotation} left/right are opposites`);
+  }
 }
 
 console.log(`${assertions} assertions, ${process.exitCode ? 'FAILURES ABOVE' : 'all passed'}`);
